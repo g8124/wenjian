@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>咪咕播放器</title>
+<!-- HLS播放器依赖，解析m3u8 -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<style>
+#video{width:100%;max-width:1200px;margin:20px auto;display:block;background:#000;}
+.box{max-width:1200px;margin:0 auto;padding:10px;}
+input{width:80%;padding:8px;font-size:16px;}
+button{padding:8px 16px;cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="box">
+  <input id="pidInput" placeholder="输入咪咕视频pid">
+  <button onclick="loadVideo()">解析播放</button>
+</div>
+<video id="video" controls></video>
+
+<script>
+const video = document.getElementById('video');
+const workerApi = "https://xxx.migu-api.workers.dev/api/play"; //替换成你的Worker地址
+
+async function loadVideo(){
+  const pid = document.getElementById('pidInput').value.trim();
+  if(!pid)return alert("请输入pid");
+  try{
+    const res = await fetch(`${workerApi}?pid=${pid}`);
+    const data = await res.json();
+    if(data.code!==200)throw new Error(data.err);
+    const m3u8Url = data.playUrl;
+    // 加载m3u8视频
+    if(Hls.isSupported()){
+      const hls = new Hls();
+      hls.loadSource(m3u8Url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED,()=>video.play());
+    }else if(video.canPlayType('application/vnd.apple.mpegurl')){
+      video.src = m3u8Url;
+      video.play();
+    }
+  }catch(e){
+    alert("解析失败："+e.message);
+    console.error(e);
+  }
+}
+</script>
+</body>
+</html>
